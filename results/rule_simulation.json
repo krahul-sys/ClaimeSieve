@@ -1,0 +1,26 @@
+{
+  "rule": "[DRAFT] deny 27696 when billed with 96765 same DOS, bypass with 59 (1900-01-01 .. open)",
+  "lines_scanned": 20000,
+  "lines_flagged": 2,
+  "claims_affected": 2,
+  "lines_already_flagged_by_ncci": 1,
+  "incremental_lines": 1,
+  "incremental_allowed_amount": 65.25,
+  "flag_rate_per_10k_lines": 1.0,
+  "simulation_seconds": 0.044,
+  "findings": [],
+  "sample": [
+    {
+      "claim_id": 1000001335,
+      "line_no": 3,
+      "hcpcs": "27696",
+      "detail": "custom rule: 27696 not payable with 96765 (line 1) on the same date of service"
+    },
+    {
+      "claim_id": 1000004233,
+      "line_no": 3,
+      "hcpcs": "27696",
+      "detail": "custom rule: 27696 not payable with 96765 (line 4) on the same date of service"
+    }
+  ]
+}

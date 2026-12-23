@@ -1,0 +1,9 @@
+GOLDEN TEST FIXTURE - hand-built NCCI-format PTP table (not CMS data)
+Column 1	Column 2	*=in existence prior to 1996	Effective Date	Deletion Date *=no data	Modifier 0=not allowed 1=allowed 9=not applicable	PTP Edit Rationale
+11111	22222		20100101	*	1	Fixture
+33333	44444		20100101	20250630	0	Fixture
+55555	66666		20100101	20250215	1	Fixture
+77777	88888		20250301	20250701	1	Fixture
+77777	88888		20250701	*	0	Fixture
+12345	54321		20100101	*	9	Fixture
+13579	24680		20250701	*	0	Fixture

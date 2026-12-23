@@ -1,0 +1,33 @@
+{
+  "lines_streamed": 1000000,
+  "batches": 21,
+  "reload_started_at_batch": 4,
+  "reloaded_quarter": "2025Q4",
+  "reload": {
+    "quarter": "2025Q4",
+    "generation": 4,
+    "parse_s": 5.53,
+    "swap_ms": 0.02,
+    "versions": [
+      "MUE-O-2025Q4",
+      "MUE-P-2025Q4",
+      "PTP-O-2025Q4",
+      "PTP-P-2025Q4"
+    ],
+    "ptp_rows": 1494913,
+    "mue_rows": 8400
+  },
+  "lines_parked_then_replayed": 175210,
+  "dropped_lines": 0,
+  "stream_edits": 147427,
+  "oneshot_edits": 147427,
+  "identical_to_oneshot": true,
+  "edits_with_wrong_quarter_table": 0,
+  "max_gap_between_batches_s": 1.648,
+  "median_batch_s": 0.148,
+  "total_seconds": 7.05,
+  "generations_seen": [
+    3,
+    4
+  ]
+}

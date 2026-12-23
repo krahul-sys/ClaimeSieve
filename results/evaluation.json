@@ -1,0 +1,23 @@
+{
+  "golden_set": {
+    "true_positives": 17,
+    "false_positives": 0,
+    "false_negatives": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "parked_claims": [
+      32
+    ],
+    "cases": 32
+  },
+  "oracle_crosscheck": {
+    "true_positives": 4407,
+    "false_positives": 0,
+    "false_negatives": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "lines": 30000,
+    "reference_seconds": 16.04,
+    "engine_seconds": 0.084
+  }
+}

@@ -1,0 +1,188 @@
+{
+  "versions": [
+    {
+      "version": 1,
+      "saved_at": "2026-12-23T22:30:27",
+      "author": "analyst",
+      "note": "add R-0001",
+      "rules": [
+        {
+          "id": "R-0001",
+          "kind": "PAIR",
+          "text": "Do not allow 44444 with 11111 on the same day unless modifier 59 or XU",
+          "col1": "11111",
+          "col2": "44444",
+          "bypass_mods": [
+            "59",
+            "XU"
+          ],
+          "code": "",
+          "limit": 0,
+          "per": "",
+          "effective": "1900-01-01",
+          "end": "",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "version": 2,
+      "saved_at": "2026-12-23T22:30:27",
+      "author": "analyst",
+      "note": "add R-0002",
+      "rules": [
+        {
+          "id": "R-0001",
+          "kind": "PAIR",
+          "text": "Do not allow 44444 with 11111 on the same day unless modifier 59 or XU",
+          "col1": "11111",
+          "col2": "44444",
+          "bypass_mods": [
+            "59",
+            "XU"
+          ],
+          "code": "",
+          "limit": 0,
+          "per": "",
+          "effective": "1900-01-01",
+          "end": "",
+          "status": "active"
+        },
+        {
+          "id": "R-0002",
+          "kind": "LIMIT",
+          "text": "Limit M2222 to 2 units per day effective 2025-07-01",
+          "col1": "",
+          "col2": "",
+          "bypass_mods": [],
+          "code": "M2222",
+          "limit": 2,
+          "per": "day",
+          "effective": "2025-07-01",
+          "end": "",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "version": 3,
+      "saved_at": "2026-12-23T22:30:28",
+      "author": "analyst",
+      "note": "add R-0003",
+      "rules": [
+        {
+          "id": "R-0001",
+          "kind": "PAIR",
+          "text": "Do not allow 44444 with 11111 on the same day unless modifier 59 or XU",
+          "col1": "11111",
+          "col2": "44444",
+          "bypass_mods": [
+            "59",
+            "XU"
+          ],
+          "code": "",
+          "limit": 0,
+          "per": "",
+          "effective": "1900-01-01",
+          "end": "",
+          "status": "active"
+        },
+        {
+          "id": "R-0002",
+          "kind": "LIMIT",
+          "text": "Limit M2222 to 2 units per day effective 2025-07-01",
+          "col1": "",
+          "col2": "",
+          "bypass_mods": [],
+          "code": "M2222",
+          "limit": 2,
+          "per": "day",
+          "effective": "2025-07-01",
+          "end": "",
+          "status": "active"
+        },
+        {
+          "id": "R-0003",
+          "kind": "PAIR",
+          "text": "Deny 22222 when billed with 11111",
+          "col1": "11111",
+          "col2": "22222",
+          "bypass_mods": [],
+          "code": "",
+          "limit": 0,
+          "per": "",
+          "effective": "1900-01-01",
+          "end": "",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "version": 4,
+      "saved_at": "2026-12-23T22:30:28",
+      "author": "analyst",
+      "note": "add R-0004",
+      "rules": [
+        {
+          "id": "R-0001",
+          "kind": "PAIR",
+          "text": "Do not allow 44444 with 11111 on the same day unless modifier 59 or XU",
+          "col1": "11111",
+          "col2": "44444",
+          "bypass_mods": [
+            "59",
+            "XU"
+          ],
+          "code": "",
+          "limit": 0,
+          "per": "",
+          "effective": "1900-01-01",
+          "end": "",
+          "status": "active"
+        },
+        {
+          "id": "R-0002",
+          "kind": "LIMIT",
+          "text": "Limit M2222 to 2 units per day effective 2025-07-01",
+          "col1": "",
+          "col2": "",
+          "bypass_mods": [],
+          "code": "M2222",
+          "limit": 2,
+          "per": "day",
+          "effective": "2025-07-01",
+          "end": "",
+          "status": "active"
+        },
+        {
+          "id": "R-0003",
+          "kind": "PAIR",
+          "text": "Deny 22222 when billed with 11111",
+          "col1": "11111",
+          "col2": "22222",
+          "bypass_mods": [],
+          "code": "",
+          "limit": 0,
+          "per": "",
+          "effective": "1900-01-01",
+          "end": "",
+          "status": "active"
+        },
+        {
+          "id": "R-0004",
+          "kind": "LIMIT",
+          "text": "Limit M2222 to 4 units per day from 2025-08-01",
+          "col1": "",
+          "col2": "",
+          "bypass_mods": [],
+          "code": "M2222",
+          "limit": 4,
+          "per": "day",
+          "effective": "2025-08-01",
+          "end": "",
+          "status": "active"
+        }
+      ]
+    }
+  ]
+}

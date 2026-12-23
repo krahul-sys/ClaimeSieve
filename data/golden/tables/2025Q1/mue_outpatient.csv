@@ -1,0 +1,3 @@
+GOLDEN TEST FIXTURE - hand-built NCCI-format MUE table (not CMS data)
+HCPCS/CPT Code,MUE Values,MUE Adjudication Indicator,MUE Rationale
+M1111,5,"1 Line Edit",Fixture

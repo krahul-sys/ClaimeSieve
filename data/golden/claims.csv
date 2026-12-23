@@ -1,0 +1,64 @@
+claim_id,line_no,bene_id,dos,hcpcs,modifiers,units,setting,case_note
+1,1,101,2025-02-10,11111,,1,P,basic PTP edit fires on the column-2 line
+1,2,101,2025-02-10,22222,,1,P,
+2,1,102,2025-02-10,11111,,1,P,indicator 1 bypassed by 59 on column-2 line
+2,2,102,2025-02-10,22222,59,1,P,
+3,1,103,2025-02-10,11111,XU,1,P,NCCI modifier on column-1 line also bypasses
+3,2,103,2025-02-10,22222,,1,P,
+4,1,104,2025-02-10,33333,,1,P,indicator 0 cannot be bypassed by 59
+4,2,104,2025-02-10,44444,59,1,P,
+5,1,105,2025-02-10,55555,,1,P,edit active before its deletion date
+5,2,105,2025-02-10,66666,,1,P,
+6,1,106,2025-03-10,55555,,1,P,edit deleted 2025-02-15
+6,2,106,2025-03-10,66666,,1,P,
+7,1,107,2025-02-10,77777,,1,P,edit not yet effective (starts 2025-03-01)
+7,2,107,2025-02-10,88888,,1,P,
+8,1,108,2025-03-10,77777,,1,P,effective and bypassed by 59
+8,2,108,2025-03-10,88888,59,1,P,
+9,1,109,2025-03-10,77777,,1,P,effective with no modifier: fires
+9,2,109,2025-03-10,88888,,1,P,
+10,1,110,2025-02-10,12345,,1,P,indicator 9 never fires
+10,2,110,2025-02-10,54321,,1,P,
+11,1,111,2025-08-05,33333,,1,P,Q3 table: edit deleted 2025-06-30
+11,2,111,2025-08-05,44444,,1,P,
+12,1,112,2025-08-05,77777,,1,P,Q3 indicator changed to 0 so 59 no longer bypasses
+12,2,112,2025-08-05,88888,59,1,P,
+13,1,113,2025-08-05,13579,,1,P,edit new in Q3 fires on Q3 claim
+13,2,113,2025-08-05,24680,,1,P,
+14,1,114,2025-02-10,13579,,1,P,Q1 claim must not use Q3-only edit
+14,2,114,2025-02-10,24680,,1,P,
+15,1,115,2025-02-10,22222,,1,P,line order reversed: still the column-2 line
+15,2,115,2025-02-10,11111,,1,P,
+16,1,116,2025-02-10,11111,,1,P,different dates of service: no PTP
+16,2,116,2025-02-11,22222,,1,P,
+17,1,117,2025-02-10,11111,,1,O,outpatient table has no such edit
+17,2,117,2025-02-10,22222,,1,O,
+18,1,118,2025-02-10,33333,,1,O,outpatient version has indicator 1: bypass
+18,2,118,2025-02-10,44444,59,1,O,
+19,1,119,2025-02-10,33333,,1,O,outpatient edit fires
+19,2,119,2025-02-10,44444,,1,O,
+20,1,120,2025-02-10,M1111,,3,P,MAI 1: 3 units on one line > 2
+21,1,121,2025-02-10,M1111,,2,P,MAI 1 is per line: 2 + 2 on two lines is fine
+21,2,121,2025-02-10,M1111,,2,P,
+22,1,122,2025-02-10,M2222,,2,P,MAI 2: 2 + 2 on the same DOS > 3
+22,2,122,2025-02-10,M2222,,2,P,
+23,1,123,2025-02-10,M2222,,2,P,MAI 2: different DOS are not summed
+23,2,123,2025-02-11,M2222,,2,P,
+24,1,124,2025-02-10,M3333,,2,P,MAI 3 date-of-service clinical edit
+25,1,125,2025-08-05,M1111,,3,P,Q3 raised the limit to 4
+26,1,126,2025-02-10,M1111,,3,O,outpatient MUE is 5
+27,1,127,2025-08-05,11111,,1,P,PTP and MUE on one Q3 claim
+27,2,127,2025-08-05,22222,,1,P,
+27,3,127,2025-08-05,M1111,,5,P,
+28,1,128,2025-02-10,ZZZZ1,,1,P,codes absent from tables never fire
+28,2,128,2025-02-10,ZZZZ2,,1,P,
+29,1,129,2025-02-10,11111,,1,P,two independent edits in one claim
+29,2,129,2025-02-10,22222,,1,P,
+29,3,129,2025-02-10,33333,,1,P,
+29,4,129,2025-02-10,44444,,1,P,
+30,1,130,2025-02-10,11111,,1,P,anatomic modifier LT is NCCI-associated: bypass
+30,2,130,2025-02-10,22222,LT,1,P,
+31,1,131,2025-02-10,11111,,1,P,GA is not an NCCI-associated modifier: fires
+31,2,131,2025-02-10,22222,GA,1,P,
+32,1,132,2025-05-10,11111,,1,P,Q2 tables not loaded: claim parked not dropped
+32,2,132,2025-05-10,22222,,1,P,
