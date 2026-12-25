@@ -181,7 +181,7 @@ class RuleBook:
 def _overlap(r1: Rule, r2: Rule) -> bool:
     e1, x1 = date_str_to_day(r1.effective), date_str_to_day(r1.end or None)
     e2, x2 = date_str_to_day(r2.effective), date_str_to_day(r2.end or None)
-    return e1 < x2 and e2 < x1
+    return e1 <= x2 and e2 <= x1   # end dates are inclusive
 
 
 def check_rules(rules: list[Rule], snap=None, vocab=None) -> list[Finding]:
@@ -189,7 +189,7 @@ def check_rules(rules: list[Rule], snap=None, vocab=None) -> list[Finding]:
     act = [r for r in rules if r.status == "active"]
     out: list[Finding] = []
     for r in act:
-        if r.end and date_str_to_day(r.end) <= date_str_to_day(r.effective):
+        if r.end and date_str_to_day(r.end) < date_str_to_day(r.effective):
             out.append(Finding("ERROR", "EMPTY_DATE_RANGE", [r.id], f"{r.id} ends before it starts"))
         if r.kind == "PAIR":
             bad = [m for m in r.bypass_mods if m not in NCCI_MODIFIERS]

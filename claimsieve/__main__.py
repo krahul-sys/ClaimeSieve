@@ -16,7 +16,7 @@ from .quarters import parse_qlabel, qid_from_days, qlabel, to_days
 from .reference import edits_to_set, precision_recall, reference_edits
 from .rules import RuleBook, check_rules, compile_rules, simulate
 from .store import TableStore
-from .synth import generate_claims, generate_tables
+from .synth import generate_claims, generate_tables, load_synpuf_carrier
 
 ROOT = Path(__file__).resolve().parent.parent
 DTYPES = {"hcpcs": str, "modifiers": str, "setting": str}
@@ -97,12 +97,15 @@ def cmd_bench(a):
         "target": "1,000,000 lines < 60 s", "passed": bool(read_s + best < 60),
         "machine": f"{__import__('os').cpu_count()} vCPU, python {__import__('sys').version.split()[0]}",
     }
-    _dump(out, ROOT / "results" / "benchmark.json")
+    _dump(out, a.out or ROOT / "results" / "benchmark.json")
 
 
 def cmd_hot_reload(a):
     """Stream claims in batches; load a new quarter on a background thread mid-stream.
-    Claims whose quarter is not yet loaded are parked and replayed after the reload."""
+
+    With --rate, batches arrive at that many lines per second, like a live feed, so the
+    reload finishes while claims are still arriving. Claims whose quarter is not loaded
+    yet are parked and replayed as soon as it is. Every line is counted in and out."""
     tables = Path(a.tables)
     qdirs = sorted(p for p in tables.iterdir() if p.is_dir())
     initial, late = qdirs[:-1], qdirs[-1]
@@ -115,32 +118,54 @@ def cmd_hot_reload(a):
     cuts = np.searchsorted(ids, np.unique(ids)[::max(1, len(np.unique(ids)) * a.batch // len(claims))])
     batches = [claims.iloc[s:e] for s, e in zip(cuts, list(cuts[1:]) + [len(claims)]) if e > s]
     eng = Engine(store)
-    edits, timeline, parked_q = [], [], queue.Queue()
-    reload_info = {}
-    loader = threading.Thread(target=lambda: reload_info.update(store.load_quarter(late)))
+    gen0 = store.snapshot().generation       # generation before the reload
+    edits, timeline, replays, parked_q = [], [], [], queue.Queue()
+    processed = 0
+    reload_info, swap_at = {}, {}
+
+    def load():
+        reload_info.update(store.load_quarter(late))
+        swap_at["t"] = time.perf_counter() - t0
+
+    loader = threading.Thread(target=load)
     t0 = time.perf_counter()
+    due = 0.0
     for i, b in enumerate(batches):
+        if a.rate > 0:                       # wait for this batch to "arrive"
+            wait = due - (time.perf_counter() - t0)
+            if wait > 0:
+                time.sleep(wait)
         if i == a.reload_at:
             loader.start()
+        start = time.perf_counter() - t0
         snap = store.snapshot()
         r = eng.process(b, snap)
+        dur = time.perf_counter() - t0 - start
+        processed += r.stats["processed_lines"]
         edits.append(r.edits)
         if len(r.parked):
             parked_q.put(r.parked)
-        timeline.append({"batch": i, "t": round(time.perf_counter() - t0, 3), "generation": snap.generation,
-                         "lines": len(b), "parked": len(r.parked)})
-        # replay parked claims once their quarter becomes available
-        if store.snapshot().generation > snap.generation:
+        timeline.append({"batch": i, "due": round(due, 3), "start": round(start, 3), "seconds": round(dur, 3),
+                         "generation": snap.generation, "lines": len(b), "parked": len(r.parked)})
+        # replay parked claims as soon as their quarter is available
+        if store.snapshot().generation > snap.generation or (not loader.is_alive() and loader.ident):
             while not parked_q.empty():
-                pr = eng.process(parked_q.get())
+                pk = parked_q.get()
+                pr = eng.process(pk)
+                processed += pr.stats["processed_lines"]
                 edits.append(pr.edits)
+                replays.append({"at_s": round(time.perf_counter() - t0, 3), "lines": len(pk)})
                 if len(pr.parked):
                     parked_q.put(pr.parked)
                     break
+        due += len(b) / a.rate if a.rate > 0 else 0
     loader.join()
     while not parked_q.empty():
-        pr = eng.process(parked_q.get())
+        pk = parked_q.get()
+        pr = eng.process(pk)
+        processed += pr.stats["processed_lines"]
         edits.append(pr.edits)
+        replays.append({"at_s": round(time.perf_counter() - t0, 3), "lines": len(pk)})
     total = time.perf_counter() - t0
     stream = pd.concat(edits, ignore_index=True)
     # ground truth: same claims, all quarters loaded up front
@@ -152,32 +177,50 @@ def cmd_hot_reload(a):
     look = claims.set_index(["claim_id", "line_no"])
     dos_q = qid_from_days(to_days(look.loc[list(zip(stream.claim_id, stream.line_no)), "dos"]))
     ver_q = stream.table_version.str[-6:].map(parse_qlabel).to_numpy()
-    gaps = np.diff([0] + [t["t"] for t in timeline])
+    secs = np.array([t["seconds"] for t in timeline])
+    late_by = np.array([t["start"] - t["due"] for t in timeline]) if a.rate > 0 else np.zeros(1)
+    during = [t for t in timeline if a.reload_at <= t["batch"] and t["start"] < swap_at.get("t", 0)]
     out = {
-        "lines_streamed": len(claims), "batches": len(batches), "reload_started_at_batch": a.reload_at,
-        "reloaded_quarter": late.name, "reload": reload_info,
+        "lines_streamed": len(claims), "batches": len(batches),
+        "arrival_rate_lines_per_s": a.rate or "unpaced (as fast as possible)",
+        "reload_started_at_batch": a.reload_at, "reloaded_quarter": late.name, "reload": reload_info,
+        "reload_finished_at_s": round(swap_at.get("t", float("nan")), 2),
+        "batches_processed_while_loading": len(during),
+        "batches_after_swap": sum(t["generation"] > gen0 for t in timeline),
         "lines_parked_then_replayed": int(sum(t["parked"] for t in timeline)),
-        "dropped_lines": 0 if len(stream) and s_set == o_set else "mismatch",
+        "first_replay_at_s": replays[0]["at_s"] if replays else None,
+        "lines_processed": int(processed), "dropped_lines": int(len(claims) - processed),
         "stream_edits": len(s_set), "oneshot_edits": len(o_set),
         "identical_to_oneshot": s_set == o_set,
         "edits_with_wrong_quarter_table": int((dos_q != ver_q).sum()),
-        "max_gap_between_batches_s": round(float(gaps.max()), 3),
-        "median_batch_s": round(float(np.median(gaps)), 3), "total_seconds": round(total, 2),
+        "max_batch_seconds": round(float(secs.max()), 3),
+        "median_batch_seconds": round(float(np.median(secs)), 3),
+        "max_batch_seconds_while_loading": round(max([t["seconds"] for t in during] or [0]), 3),
+        "max_start_delay_vs_arrival_s": round(float(late_by.max()), 3),
+        "total_seconds": round(total, 2),
         "generations_seen": sorted({t["generation"] for t in timeline}),
     }
-    _dump(out, ROOT / "results" / "hot_reload.json")
+    _dump(out, a.out or ROOT / "results" / "hot_reload.json")
 
 
 def cmd_evaluate(a):
     store = TableStore()
-    store.load_all(ROOT / "data/golden/tables")
-    gc = pd.read_csv(ROOT / "data/golden/claims.csv", dtype=DTYPES)
-    exp = pd.read_csv(ROOT / "data/golden/expected_edits.csv")
+    gdir = Path(a.golden)
+    store.load_all(Path(a.golden_tables) if a.golden_tables else gdir / "tables")
+    gc = pd.read_csv(gdir / "claims.csv", dtype=DTYPES)
+    exp = pd.read_csv(gdir / "expected_edits.csv", dtype={"rule_id": str})
     es = set(zip(exp.claim_id, exp.line_no, exp.edit_type, exp.rule_id, exp.table_version))
     res = Engine(store).process(gc)
     golden = precision_recall(edits_to_set(res.edits), es)
     golden["parked_claims"] = sorted(res.parked.claim_id.unique().tolist())
     golden["cases"] = int(gc.claim_id.nunique())
+    golden["expected_edits"] = len(es)
+    golden["set"] = str(gdir.name)
+    by_type = {}
+    pred = edits_to_set(res.edits)
+    for t in ("PTP", "MUE"):
+        by_type[t] = precision_recall({x for x in pred if x[2] == t}, {x for x in es if x[2] == t})
+    golden["by_edit_type"] = by_type
     out = {"golden_set": golden}
     if a.tables and Path(a.claims).exists():
         big = TableStore()
@@ -191,7 +234,7 @@ def cmd_evaluate(a):
         eng_s = time.perf_counter() - t0
         out["oracle_crosscheck"] = {**precision_recall(eng, ref), "lines": len(cl),
                                     "reference_seconds": round(ref_s, 2), "engine_seconds": round(eng_s, 3)}
-    _dump(out, ROOT / "results" / "evaluation.json")
+    _dump(out, a.out or ROOT / "results" / "evaluation.json")
 
 
 def cmd_rules(a):
@@ -226,6 +269,42 @@ def cmd_rules(a):
         _dump(simulate(book, a.text, store, claims), ROOT / "results" / "rule_simulation.json")
 
 
+def cmd_synpuf(a):
+    t0 = time.perf_counter()
+    parts, have = [], 0
+    for src in a.source:                     # e.g. Carrier Claims 1 and 2 of one sample
+        if have >= a.lines:
+            break
+        part = load_synpuf_carrier(src, year_shift=a.shift_years, date_from=a.date_from,
+                                   date_to=a.date_to, max_lines=a.lines - have)
+        if parts:                            # keep beneficiary ids distinct across files
+            part["bene_id"] += parts[-1].bene_id.max() + 1
+        parts.append(part)
+        have += len(part)
+    lines = pd.concat(parts, ignore_index=True)
+    assert not lines.duplicated(["claim_id", "line_no"]).any(), "claim lines repeat across files"
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+    lines.to_csv(a.out, index=False)
+    per_q = pd.Series(qid_from_days(to_days(lines.dos))).map(qlabel).value_counts().sort_index()
+    _dump({"source": [Path(x).name for x in a.source], "window_original_dates": [a.date_from, a.date_to],
+           "year_shift": a.shift_years, "claim_lines": len(lines), "claims": int(lines.claim_id.nunique()),
+           "beneficiaries": int(lines.bene_id.nunique()), "distinct_hcpcs": int(lines.hcpcs.nunique()),
+           "lines_by_quarter_after_shift": per_q.to_dict(),
+           "lines_per_claim_mean": round(len(lines) / max(lines.claim_id.nunique(), 1), 2),
+           "synthetic_fields": "modifiers, units, setting (DE-SynPUF has none of these)",
+           "seconds": round(time.perf_counter() - t0, 1), "output": str(a.out)},
+          a.info or ROOT / "results" / "synpuf_extract.json")
+
+
+def cmd_real_golden(a):
+    from .real_golden import build
+    freq = None
+    if a.claims:
+        freq = pd.read_csv(a.claims, usecols=["hcpcs"], dtype=str).hcpcs.value_counts().to_dict()
+    info = build(a.tables, a.out, per_case=a.per_case, code_freq=freq)
+    print(json.dumps(info, indent=2))
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="claimsieve")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -247,6 +326,7 @@ def main(argv=None):
     b.add_argument("--lines", type=int, default=1_000_000)
     b.add_argument("--repeat", type=int, default=3)
     b.add_argument("--no-explain", action="store_true")
+    b.add_argument("--out", default="")
     b.set_defaults(fn=cmd_bench)
     h = sub.add_parser("hot-reload", help="hot-reload demo under load")
     h.add_argument("--tables", default="data/generated/tables")
@@ -254,12 +334,32 @@ def main(argv=None):
     h.add_argument("--lines", type=int, default=1_000_000)
     h.add_argument("--batch", type=int, default=50_000)
     h.add_argument("--reload-at", type=int, default=4)
+    h.add_argument("--rate", type=float, default=0, help="arrival rate in lines/s (0 = as fast as possible)")
+    h.add_argument("--out", default="")
     h.set_defaults(fn=cmd_hot_reload)
     e = sub.add_parser("evaluate", help="precision/recall on golden set + oracle cross-check")
     e.add_argument("--tables", default="data/generated/tables")
     e.add_argument("--claims", default="data/generated/claims.csv")
     e.add_argument("--oracle-lines", type=int, default=30_000)
+    e.add_argument("--golden", default=str(ROOT / "data/golden"), help="expected-edit set directory")
+    e.add_argument("--golden-tables", default="", help="tables for the set (default: <golden>/tables)")
+    e.add_argument("--out", default="")
     e.set_defaults(fn=cmd_evaluate)
+    sp = sub.add_parser("synpuf", help="flatten a DE-SynPUF carrier claims file (CSV or CMS zip) to claim lines")
+    sp.add_argument("source", nargs="+", help="one or more carrier claims files, e.g. Sample 1A and 1B")
+    sp.add_argument("--out", default="data/real/claims_synpuf.csv")
+    sp.add_argument("--date-from", default="2009-10-01", help="original DE-SynPUF date, inclusive")
+    sp.add_argument("--date-to", default="2010-03-31", help="original DE-SynPUF date, inclusive")
+    sp.add_argument("--shift-years", type=int, default=17)
+    sp.add_argument("--lines", type=int, default=1_000_000)
+    sp.add_argument("--info", default="")
+    sp.set_defaults(fn=cmd_synpuf)
+    rg = sub.add_parser("real-golden", help="build an expected-edit set from real CMS PTP/MUE rows")
+    rg.add_argument("--tables", required=True, help="folder with 2026Q4/ and 2027Q1/ CMS files")
+    rg.add_argument("--out", default="data/golden_real")
+    rg.add_argument("--per-case", type=int, default=2)
+    rg.add_argument("--claims", default="", help="real claim lines; cases prefer the most-billed codes")
+    rg.set_defaults(fn=cmd_real_golden)
     ru = sub.add_parser("rules", help="rule editor: add|list|check|history|diff|retire|simulate")
     ru.add_argument("action", choices=["add", "list", "check", "history", "diff", "retire", "simulate"])
     ru.add_argument("text", nargs="?", default="")

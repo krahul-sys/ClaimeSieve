@@ -66,7 +66,7 @@ def generate_tables(out_root, quarters=("2025Q1", "2025Q2", "2025Q3", "2025Q4"),
                 # modifier-indicator flips: close old row, open new row at quarter start
                 flip = rng.choice(np.setdiff1d(active, gone), int(len(active) * 0.01), replace=False)
                 newrows = cur.loc[flip].copy()
-                cur.loc[flip, "dele"] = qs
+                cur.loc[flip, "dele"] = qs - 1          # deletion date = last day the old row applies
                 newrows["eff"] = qs
                 newrows["mod"] = 1 - newrows["mod"].clip(0, 1)
                 # brand-new edits
@@ -141,26 +141,56 @@ def generate_claims(n_lines: int, quarters=("2025Q1", "2025Q2", "2025Q3", "2025Q
     })
 
 
-def load_synpuf_carrier(path, year_shift: int = 17, seed: int = 3) -> pd.DataFrame:
+def load_synpuf_carrier(path, year_shift: int = 17, seed: int = 3, date_from: str | None = None,
+                        date_to: str | None = None, max_lines: int | None = None,
+                        chunksize: int = 200_000) -> pd.DataFrame:
     """Flatten a DE-SynPUF Carrier Claims file (HCPCS_CD_1..13 per claim) to claim lines.
 
-    DE-SynPUF covers 2008-2010; dates are shifted by `year_shift` years (default +17, so
-    2008Q1 -> 2025Q1) to land in quarters whose NCCI tables are loaded. Quarter-of-year is
-    preserved. Modifiers, units and setting are absent from SynPUF and are synthesised (seeded)."""
+    `path` may be the CSV or the CMS zip that contains it. The file is streamed in chunks.
+    date_from / date_to (YYYY-MM-DD, inclusive) filter on the *original* 2008-2010 claim date,
+    before shifting. DE-SynPUF dates are shifted by `year_shift` years (default +17, so
+    2009Q4 -> 2026Q4) to land in quarters whose NCCI tables are loaded; quarter-of-year is
+    preserved. Each line takes its claim's CLM_FROM_DT as date of service. Modifiers, units
+    and setting are absent from SynPUF and are synthesised (seeded) and labelled."""
     rng = np.random.default_rng(seed)
     hc_cols = [f"HCPCS_CD_{i}" for i in range(1, 14)]
     amt_cols = [f"LINE_NCH_PMT_AMT_{i}" for i in range(1, 14)]
     head = pd.read_csv(path, nrows=0).columns
     use = ["DESYNPUF_ID", "CLM_ID", "CLM_FROM_DT"] + [c for c in hc_cols + amt_cols if c in head]
-    raw = pd.read_csv(path, usecols=use, dtype=str)
-    long = raw.melt(id_vars=["DESYNPUF_ID", "CLM_ID", "CLM_FROM_DT"],
-                    value_vars=[c for c in hc_cols if c in raw], var_name="slot", value_name="hcpcs")
-    long = long.dropna(subset=["hcpcs"])
-    long = long[long.hcpcs.str.strip() != ""]
-    long["line_no"] = long.slot.str.extract(r"(\d+)$")[0].astype(np.int16)
-    amt = raw.melt(id_vars=["CLM_ID"], value_vars=[c for c in amt_cols if c in raw], var_name="slot", value_name="amt")
-    amt["line_no"] = amt.slot.str.extract(r"(\d+)$")[0].astype(np.int16)
-    long = long.merge(amt[["CLM_ID", "line_no", "amt"]], on=["CLM_ID", "line_no"], how="left")
+    lo = int(date_from.replace("-", "")) if date_from else None
+    hi = int(date_to.replace("-", "")) if date_to else None
+    pieces, n_lines = [], 0
+    for raw in pd.read_csv(path, usecols=use, dtype=str, chunksize=chunksize):
+        d = pd.to_numeric(raw.CLM_FROM_DT, errors="coerce")
+        keep = d.notna()
+        if lo is not None:
+            keep &= d >= lo
+        if hi is not None:
+            keep &= d <= hi
+        raw = raw[keep.to_numpy()]
+        if raw.empty:
+            continue
+        long = raw.melt(id_vars=["DESYNPUF_ID", "CLM_ID", "CLM_FROM_DT"],
+                        value_vars=[c for c in hc_cols if c in raw], var_name="slot", value_name="hcpcs")
+        long = long.dropna(subset=["hcpcs"])
+        long = long[long.hcpcs.str.strip() != ""]
+        long["line_no"] = long.slot.str.extract(r"(\d+)$")[0].astype(np.int16)
+        amt = raw.melt(id_vars=["CLM_ID"], value_vars=[c for c in amt_cols if c in raw],
+                       var_name="slot", value_name="amt")
+        amt["line_no"] = amt.slot.str.extract(r"(\d+)$")[0].astype(np.int16)
+        long = long.merge(amt[["CLM_ID", "line_no", "amt"]], on=["CLM_ID", "line_no"], how="left")
+        pieces.append(long.drop(columns="slot"))
+        n_lines += len(long)
+        if max_lines and n_lines >= max_lines:
+            break
+    if not pieces:
+        raise ValueError("no DE-SynPUF carrier lines in the requested date window")
+    long = pd.concat(pieces, ignore_index=True)
+    long = long.sort_values(["CLM_ID", "line_no"], kind="stable")
+    if max_lines and len(long) > max_lines:
+        # cut on a claim boundary so no claim is split
+        cut_claim = long.CLM_ID.iloc[max_lines - 1]
+        long = long[(long.CLM_ID.to_numpy() < cut_claim) | (long.CLM_ID.to_numpy() == cut_claim)]
     dos = pd.to_datetime(long.CLM_FROM_DT, format="%Y%m%d") + pd.DateOffset(years=year_shift)
     n = len(long)
     return pd.DataFrame({
@@ -174,4 +204,4 @@ def load_synpuf_carrier(path, year_shift: int = 17, seed: int = 3) -> pd.DataFra
         "setting": "P",
         "allowed_amt": pd.to_numeric(long.amt, errors="coerce").fillna(0).to_numpy(),
         "synthetic_fields": "modifiers,units,setting,dos_shift+%dy" % year_shift,
-    }).sort_values(["claim_id", "line_no"]).reset_index(drop=True)
+    }).reset_index(drop=True)

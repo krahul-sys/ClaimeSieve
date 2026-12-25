@@ -1,0 +1,39 @@
+{
+  "lines_streamed": 1000000,
+  "batches": 21,
+  "arrival_rate_lines_per_s": 50000.0,
+  "reload_started_at_batch": 4,
+  "reloaded_quarter": "2027Q1",
+  "reload": {
+    "quarter": "2027Q1",
+    "generation": 2,
+    "parse_s": 8.66,
+    "swap_ms": 0.022,
+    "versions": [
+      "MUE-P-2027Q1",
+      "PTP-P-2027Q1"
+    ],
+    "ptp_rows": 2641856,
+    "mue_rows": 15275
+  },
+  "reload_finished_at_s": 12.66,
+  "batches_processed_while_loading": 9,
+  "batches_after_swap": 8,
+  "lines_parked_then_replayed": 309440,
+  "first_replay_at_s": 13.101,
+  "lines_processed": 1000000,
+  "dropped_lines": 0,
+  "stream_edits": 212427,
+  "oneshot_edits": 212427,
+  "identical_to_oneshot": true,
+  "edits_with_wrong_quarter_table": 0,
+  "max_batch_seconds": 1.888,
+  "median_batch_seconds": 0.08,
+  "max_batch_seconds_while_loading": 1.888,
+  "max_start_delay_vs_arrival_s": 0.89,
+  "total_seconds": 20.02,
+  "generations_seen": [
+    1,
+    2
+  ]
+}

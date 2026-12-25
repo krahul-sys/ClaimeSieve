@@ -62,3 +62,9 @@ claim_id,line_no,bene_id,dos,hcpcs,modifiers,units,setting,case_note
 31,2,131,2025-02-10,22222,GA,1,P,
 32,1,132,2025-05-10,11111,,1,P,Q2 tables not loaded: claim parked not dropped
 32,2,132,2025-05-10,22222,,1,P,
+33,1,133,2025-02-15,55555,,1,P,DOS equals the deletion date: last day the edit applies
+33,2,133,2025-02-15,66666,,1,P,
+34,1,134,2025-02-16,55555,,1,P,day after the deletion date: edit no longer applies
+34,2,134,2025-02-16,66666,,1,P,
+35,1,135,2025-03-01,77777,,1,P,DOS equals the effective date: first day the edit applies
+35,2,135,2025-03-01,88888,,1,P,

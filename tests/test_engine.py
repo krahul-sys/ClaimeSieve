@@ -1,3 +1,4 @@
+import os
 import threading
 from pathlib import Path
 
@@ -48,7 +49,7 @@ def test_modifier_indicator(golden, claim, expect_fire):
     assert (len(_run(st, claims, [claim]).edits) > 0) == expect_fire
 
 
-@pytest.mark.parametrize("claim,expect_fire", [(5, True), (6, False), (7, False), (9, True)])
+@pytest.mark.parametrize("claim,expect_fire", [(5, True), (6, False), (7, False), (9, True), (33, True), (34, False), (35, True)])
 def test_effective_and_deletion_dates(golden, claim, expect_fire):
     st, claims, _ = golden
     assert (len(_run(st, claims, [claim]).edits) > 0) == expect_fire
@@ -112,7 +113,7 @@ def test_hot_reload_swap_is_atomic(golden):
     t.join()
     assert st.snapshot().generation == snap_before.generation + 1
     # old snapshot still usable and unchanged
-    assert Engine(st).process(claims, snap_before).stats["edits"] == 17
+    assert Engine(st).process(claims, snap_before).stats["edits"] == 19
 
 
 @pytest.fixture(scope="module")
@@ -190,3 +191,50 @@ def test_synpuf_adapter(tmp_path):
     assert len(lines) == 3
     assert str(lines.dos.min())[:10] == "2025-03-12"   # 2008 shifted +17y, quarter preserved
     assert set(lines.hcpcs) == {"11111", "22222", "M1111"}
+
+
+def test_loader_handles_real_cms_layouts(tmp_path):
+    """Real CMS files: PTP split into part files with a multi-line column header, and an MUE
+    CSV that opens with a quoted notice spanning several lines (a row-based skip drops data)."""
+    q = tmp_path / "2026Q4"
+    q.mkdir()
+    hdr = ("Notice line.\t\t\t\t\t\t\nColumn1/Column2 Edits\t\t\t\t\t\t\n"
+           "Column 1\tColumn 2\t*=in existence\tEffective\tDeletion\tModifier\tPTP Edit Rationale\n"
+           "\t\tprior to 1996\tDate\tDate\t0=not allowed\t\n\t\t\t\t*=no data\t1=allowed\t\n"
+           "\t\t\t\t\t9=not applicable\t\n")
+    (q / "ptp_practitioner_f1.TXT").write_text(hdr + "11111\t22222\t\t20200101\t*\t1\tFixture\n")
+    (q / "ptp_practitioner_f2.txt").write_text(hdr + "33333\t44444\t*\t19960101\t20261231\t0\tFixture\n")
+    (q / "mue_practitioner.csv").write_text(
+        '"Notice, first line.\n\nThird line of the same quoted cell.\n\nLast line."\n'
+        '"HCPCS/\nCPT Code",Practitioner Services MUE Values,MUE Adjudication Indicator,MUE Rationale\n'
+        "M1111,2,1 Line Edit,Fixture\nM2222,3,2 Date of Service Edit: Policy,Fixture\n")
+    st = TableStore()
+    st.load_quarter(q)
+    snap = st.snapshot()
+    ptp = snap.ptp[(snap_q := list(snap.ptp)[0][0], "P")]
+    mue = snap.mue[(snap_q, "P")]
+    assert len(ptp) == 2 and len(mue) == 2
+    assert set(st.vocab.decode(mue.codes)) == {"M1111", "M2222"}
+    claims = pd.DataFrame({"claim_id": [1, 1, 2, 2], "line_no": [1, 2, 1, 2], "bene_id": 1,
+                           "dos": ["2026-12-31", "2026-12-31", "2026-11-02", "2026-11-02"],
+                           "hcpcs": ["33333", "44444", "M1111", "M2222"], "modifiers": ["", "59", "", ""],
+                           "units": [1, 1, 3, 2], "setting": "P"})
+    e = Engine(st).process(claims).edits
+    # deletion date 2026-12-31 is the last day the edit applies; indicator 0 ignores 59
+    assert set(zip(e.claim_id, e.line_no, e.rule_id)) == {(1, 2, "PTP:33333-44444"), (2, 1, "MUE:M1111")}
+
+
+REAL_TABLES = os.environ.get("CLAIMSIEVE_REAL_TABLES", "")
+
+
+@pytest.mark.skipif(not (REAL_TABLES and Path(REAL_TABLES, "2027Q1").is_dir()),
+                    reason="set CLAIMSIEVE_REAL_TABLES to a folder with the CMS 2026Q4 and 2027Q1 files")
+def test_real_cms_expected_edit_set():
+    """40 cases built from real CMS PTP/MUE rows (data/golden_real), scored on the real tables."""
+    st = TableStore()
+    st.load_all(REAL_TABLES)
+    claims = pd.read_csv(ROOT / "data/golden_real/claims.csv", dtype=DT)
+    exp = pd.read_csv(ROOT / "data/golden_real/expected_edits.csv", dtype=str)
+    expected = set(zip(exp.claim_id.astype(int), exp.line_no.astype(int), exp.edit_type, exp.rule_id, exp.table_version))
+    got = edits_to_set(Engine(st).process(claims).edits)
+    assert got == expected

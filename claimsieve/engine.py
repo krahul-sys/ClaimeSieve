@@ -5,7 +5,7 @@ Pipeline per batch (all numpy, no per-line Python):
   2. sort by (claim, DOS); generate every ordered same-claim same-DOS line pair with shifted
      array comparisons (no self-join)
   3. route each pair/line to the table version of its own DOS quarter + setting
-  4. PTP: binary search packed (col1,col2) keys, check effective/deletion dates, apply
+  4. PTP: binary search packed (col1,col2) keys, check effective <= DOS <= deletion date, apply
      modifier-indicator bypass; MUE: binary search code, apply MAI 1 (per line) or
      MAI 2/3 (units summed per claim+DOS+code)
   5. claims whose quarter is not loaded are *parked* (returned, never dropped)
@@ -66,7 +66,7 @@ def _ptp_match(table: PTPTable, keys: np.ndarray, days: np.ndarray) -> np.ndarra
         p = pos + j
         inb = p < n
         pc = np.where(inb, p, 0)
-        ok = inb & (res < 0) & (table.keys[pc] == keys) & (table.eff[pc] <= days) & (days < table.dele[pc])
+        ok = inb & (res < 0) & (table.keys[pc] == keys) & (table.eff[pc] <= days) & (days <= table.dele[pc])
         res[ok] = pc[ok]
     return res
 
@@ -287,7 +287,7 @@ class Engine:
             found, pc = _mue_lookup(cr.mue, P["code"][m])
             if cr.mue_eff is not None:
                 d = P["days"][m]
-                found &= (cr.mue_eff[pc] <= d) & (d < cr.mue_end[pc])
+                found &= (cr.mue_eff[pc] <= d) & (d <= cr.mue_end[pc])
             mf = m[found]
             val[mf] = cr.mue.value[pc[found]]
             mai[mf] = cr.mue.mai[pc[found]]

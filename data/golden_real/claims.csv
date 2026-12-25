@@ -1,0 +1,74 @@
+claim_id,line_no,bene_id,dos,hcpcs,modifiers,units,setting,case_note
+900001,1,900001,2026-11-10,0594T,,1,P,"indicator 1, no modifier: fires (PTP 0594T/99213 eff 20210101 mod 1)"
+900001,2,900001,2026-11-10,99213,,1,P,
+900002,1,900002,2026-11-10,0594T,,1,P,"indicator 1, 59 on column-2 line: bypassed (PTP 0594T/99213 eff 20210101 mod 1)"
+900002,2,900002,2026-11-10,99213,59,1,P,
+900003,1,900003,2027-01-04,0594T,XU,1,P,"indicator 1, XU on column-1 line: bypassed (PTP 0594T/99213 eff 20210101 mod 1)"
+900003,2,900003,2027-01-04,99213,,1,P,
+900004,1,900004,2027-01-04,0594T,,1,P,"indicator 1, anatomic LT: bypassed (PTP 0594T/99213 eff 20210101 mod 1)"
+900004,2,900004,2027-01-04,99213,LT,1,P,
+900005,1,900005,2027-01-04,0594T,,1,P,"indicator 1, GA is not NCCI-associated: fires (PTP 0594T/99213 eff 20210101 mod 1)"
+900005,2,900005,2027-01-04,99213,GA,1,P,
+900006,1,900006,2026-11-10,99213,,1,P,reversed line order: fires on line 1 (PTP 0594T/99213 eff 20210101 mod 1)
+900006,2,900006,2026-11-10,0594T,,1,P,
+900007,1,900007,2026-11-10,0594T,,1,P,different dates of service: no edit (PTP 0594T/99213 eff 20210101 mod 1)
+900007,2,900007,2026-11-11,99213,,1,P,
+900008,1,900008,2026-11-10,0596T,,1,P,"indicator 1, no modifier: fires (PTP 0596T/99213 eff 20210401 mod 1)"
+900008,2,900008,2026-11-10,99213,,1,P,
+900009,1,900009,2026-11-10,0596T,,1,P,"indicator 1, 59 on column-2 line: bypassed (PTP 0596T/99213 eff 20210401 mod 1)"
+900009,2,900009,2026-11-10,99213,59,1,P,
+900010,1,900010,2027-01-04,0596T,XU,1,P,"indicator 1, XU on column-1 line: bypassed (PTP 0596T/99213 eff 20210401 mod 1)"
+900010,2,900010,2027-01-04,99213,,1,P,
+900011,1,900011,2027-01-04,0596T,,1,P,"indicator 1, anatomic LT: bypassed (PTP 0596T/99213 eff 20210401 mod 1)"
+900011,2,900011,2027-01-04,99213,LT,1,P,
+900012,1,900012,2027-01-04,0596T,,1,P,"indicator 1, GA is not NCCI-associated: fires (PTP 0596T/99213 eff 20210401 mod 1)"
+900012,2,900012,2027-01-04,99213,GA,1,P,
+900013,1,900013,2026-11-10,99213,,1,P,reversed line order: fires on line 1 (PTP 0596T/99213 eff 20210401 mod 1)
+900013,2,900013,2026-11-10,0596T,,1,P,
+900014,1,900014,2026-11-10,0596T,,1,P,different dates of service: no edit (PTP 0596T/99213 eff 20210401 mod 1)
+900014,2,900014,2026-11-11,99213,,1,P,
+900015,1,900015,2026-11-10,99213,,1,P,"indicator 0, 59 on column-2 line: still fires (PTP 99213/99358 eff 20210101 mod 0)"
+900015,2,900015,2026-11-10,99358,59,1,P,
+900016,1,900016,2027-01-04,99213,XS,1,P,"indicator 0, XS on column-1 line: still fires (PTP 99213/99358 eff 20210101 mod 0)"
+900016,2,900016,2027-01-04,99358,,1,P,
+900017,1,900017,2026-11-10,80504,,1,P,"indicator 0, 59 on column-2 line: still fires (PTP 80504/99213 eff 20220101 mod 0)"
+900017,2,900017,2026-11-10,99213,59,1,P,
+900018,1,900018,2027-01-04,80504,XS,1,P,"indicator 0, XS on column-1 line: still fires (PTP 80504/99213 eff 20220101 mod 0)"
+900018,2,900018,2027-01-04,99213,,1,P,
+900019,1,900019,2026-11-10,97110,,1,P,indicator 9: never applies (PTP 97110/99213)
+900019,2,900019,2026-11-10,99213,,1,P,
+900020,1,900020,2026-12-31,0646T,,1,P,last day before deletion (2026-12-31): fires with 2026Q4 table (PTP 0646T/99213 mod 1; 2027Q1 file sets deletion 20261231)
+900020,2,900020,2026-12-31,99213,,1,P,
+900021,1,900021,2027-01-04,0646T,,1,P,after deletion (2027-01-04): no edit (PTP 0646T/99213 mod 1; 2027Q1 file sets deletion 20261231)
+900021,2,900021,2027-01-04,99213,,1,P,
+900022,1,900022,2026-12-31,0913T,,1,P,last day before deletion (2026-12-31): fires with 2026Q4 table (PTP 0913T/99213 mod 1; 2027Q1 file sets deletion 20261231)
+900022,2,900022,2026-12-31,99213,,1,P,
+900023,1,900023,2027-01-04,0913T,,1,P,after deletion (2027-01-04): no edit (PTP 0913T/99213 mod 1; 2027Q1 file sets deletion 20261231)
+900023,2,900023,2027-01-04,99213,,1,P,
+900024,1,900024,2027-01-04,77436,,1,P,"new edit applies to a 2027Q1 claim (PTP 77436/99213 new in 2027Q1, eff 20270101, mod 1)"
+900024,2,900024,2027-01-04,99213,,1,P,
+900025,1,900025,2026-11-10,77436,,1,P,"new edit must not apply to a 2026Q4 claim (PTP 77436/99213 new in 2027Q1, eff 20270101, mod 1)"
+900025,2,900025,2026-11-10,99213,,1,P,
+900026,1,900026,2027-01-04,77437,,1,P,"new edit applies to a 2027Q1 claim (PTP 77437/99213 new in 2027Q1, eff 20270101, mod 1)"
+900026,2,900026,2027-01-04,99213,,1,P,
+900027,1,900027,2026-11-10,77437,,1,P,"new edit must not apply to a 2026Q4 claim (PTP 77437/99213 new in 2027Q1, eff 20270101, mod 1)"
+900027,2,900027,2026-11-10,99213,,1,P,
+900028,1,900028,2026-11-10,G0317,,1,P,edit deleted 20040630: no edit on a 2026Q4 claim (PTP G0317/99213)
+900028,2,900028,2026-11-10,99213,,1,P,
+900029,1,900029,2026-11-10,99486,,5,P,"MAI 1: 5 units on one line > 4: fires (MUE 99486 = 4, MAI 1)"
+900030,1,900030,2026-11-10,99486,,4,P,"MAI 1: 4 units on one line: no edit (MUE 99486 = 4, MAI 1)"
+900031,1,900031,2027-01-04,99486,,4,P,"MAI 1 is per line: 4 + 4 units on two lines: no edit (MUE 99486 = 4, MAI 1)"
+900031,2,900031,2027-01-04,99486,,4,P,
+900032,1,900032,2026-11-10,98941,,1,P,"MAI 2: 1 + 1 units on the same day > 1: both lines denied (MUE 98941 = 1, MAI 2)"
+900032,2,900032,2026-11-10,98941,,1,P,
+900033,1,900033,2027-01-04,98941,,1,P,"MAI 2: the same units on two different days: no edit (MUE 98941 = 1, MAI 2)"
+900033,2,900033,2027-01-05,98941,,1,P,
+900034,1,900034,2026-11-10,99213,,1,P,"MAI 3: 1 + 2 units on the same day > 2: both lines denied (MUE 99213 = 2, MAI 3)"
+900034,2,900034,2026-11-10,99213,,2,P,
+900035,1,900035,2027-01-04,99213,,1,P,"MAI 3: the same units on two different days: no edit (MUE 99213 = 2, MAI 3)"
+900035,2,900035,2027-01-05,99213,,2,P,
+900036,1,900036,2026-11-10,86255,,10,P,"MUE value changed between quarters, 2026Q4 claim with 10 units (MUE 86255: 5 in 2026Q4, 10 in 2027Q1, MAI 3)"
+900037,1,900037,2027-02-15,86255,,10,P,"MUE value changed between quarters, 2027Q1 claim with 10 units (MUE 86255: 5 in 2026Q4, 10 in 2027Q1, MAI 3)"
+900038,1,900038,2026-11-10,Q0138,,1020,P,"MUE value changed between quarters, 2026Q4 claim with 1020 units (MUE Q0138: 510 in 2026Q4, 1020 in 2027Q1, MAI 3)"
+900039,1,900039,2027-02-15,Q0138,,1020,P,"MUE value changed between quarters, 2027Q1 claim with 1020 units (MUE Q0138: 510 in 2026Q4, 1020 in 2027Q1, MAI 3)"
+900040,1,900040,2026-11-10,71010,,25,P,code with no MUE: units never checked (71010)

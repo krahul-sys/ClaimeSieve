@@ -1,6 +1,6 @@
 {
   "golden_set": {
-    "true_positives": 17,
+    "true_positives": 19,
     "false_positives": 0,
     "false_negatives": 0,
     "precision": 1.0,
@@ -8,7 +8,25 @@
     "parked_claims": [
       32
     ],
-    "cases": 32
+    "cases": 35,
+    "expected_edits": 19,
+    "set": "golden",
+    "by_edit_type": {
+      "PTP": {
+        "true_positives": 14,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "MUE": {
+        "true_positives": 5,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      }
+    }
   },
   "oracle_crosscheck": {
     "true_positives": 4407,
@@ -17,7 +35,7 @@
     "precision": 1.0,
     "recall": 1.0,
     "lines": 30000,
-    "reference_seconds": 16.04,
-    "engine_seconds": 0.084
+    "reference_seconds": 14.85,
+    "engine_seconds": 0.06
   }
 }

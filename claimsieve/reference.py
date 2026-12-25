@@ -46,7 +46,7 @@ def reference_edits(lines: pd.DataFrame, snap: Snapshot, vocab) -> set[tuple]:
                     if r1 is r2 or r1["day"] != r2["day"] or r1["hcpcs"] == r2["hcpcs"]:
                         continue
                     for eff, dele, mod in edits.get((r1["hcpcs"], r2["hcpcs"]), []):
-                        if not (eff <= r2["day"] < dele):
+                        if not (eff <= r2["day"] <= dele):
                             continue
                         if mod == 9:
                             break

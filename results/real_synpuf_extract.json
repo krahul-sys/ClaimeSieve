@@ -1,0 +1,23 @@
+{
+  "source": [
+    "DE1_0_2008_to_2010_Carrier_Claims_Sample_1A.zip",
+    "DE1_0_2008_to_2010_Carrier_Claims_Sample_1B.zip"
+  ],
+  "window_original_dates": [
+    "2009-10-01",
+    "2010-03-31"
+  ],
+  "year_shift": 17,
+  "claim_lines": 1000000,
+  "claims": 528109,
+  "beneficiaries": 53858,
+  "distinct_hcpcs": 5415,
+  "lines_by_quarter_after_shift": {
+    "2026Q4": 522919,
+    "2027Q1": 477081
+  },
+  "lines_per_claim_mean": 1.89,
+  "synthetic_fields": "modifiers, units, setting (DE-SynPUF has none of these)",
+  "seconds": 37.8,
+  "output": "data/real/claims_synpuf.csv"
+}

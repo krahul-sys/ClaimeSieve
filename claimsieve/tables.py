@@ -125,13 +125,22 @@ def build_mue(version, setting, vocab: CodeVocab, codes, values, mai) -> MUETabl
     return MUETable(version, setting, df.c.to_numpy(np.int64), df.v.to_numpy(np.int32), df.m.to_numpy(np.int8))
 
 
-def _first_data_line(path: Path, pattern: re.Pattern, max_scan: int = 200) -> tuple[int, str]:
-    with open(path, "r", encoding="latin-1") as f:
-        for i, line in enumerate(f):
-            if pattern.match(line):
-                return i, ("\t" if "\t" in line else ",")
-            if i > max_scan:
-                break
+def _data_block(path: Path, pattern: re.Pattern, max_scan: int = 200) -> tuple[str, str]:
+    """Return the file's text from its first data row on, and the delimiter.
+
+    Header lines are skipped by *physical* line, not by parsed CSV row: real CMS MUE files
+    open with a quoted copyright block that spans several lines, so a row-based skip
+    (pandas skiprows) miscounts and silently drops the first data rows."""
+    text = Path(path).read_text(encoding="latin-1")
+    pos = 0
+    for _ in range(max_scan + 1):
+        end = text.find("\n", pos)
+        line = text[pos:end if end >= 0 else len(text)]
+        if pattern.match(line):
+            return text[pos:], ("\t" if "\t" in line else ",")
+        if end < 0:
+            break
+        pos = end + 1
     raise ValueError(f"{path}: no data rows found in first {max_scan} lines")
 
 
@@ -145,12 +154,18 @@ def _days_vec(series: pd.Series) -> np.ndarray:
     return out
 
 
-def read_cms_ptp(path, version: str, setting: str, vocab: CodeVocab) -> PTPTable:
-    path = Path(path)
-    skip, sep = _first_data_line(path, _PTP_DATA)
-    df = pd.read_csv(path, sep=sep, skiprows=skip, header=None, dtype=str,
-                     encoding="latin-1", usecols=range(6), quoting=csv.QUOTE_MINIMAL)
+def _read_ptp_part(path) -> pd.DataFrame:
+    block, sep = _data_block(Path(path), _PTP_DATA)
+    df = pd.read_csv(io.StringIO(block), sep=sep, header=None, dtype=str,
+                     usecols=range(6), quoting=csv.QUOTE_MINIMAL)
     df.columns = ["col1", "col2", "prior1996", "eff", "dele", "mod"]
+    return df
+
+
+def read_cms_ptp(paths, version: str, setting: str, vocab: CodeVocab) -> PTPTable:
+    """Read one PTP file or the several part files (f1..f4) CMS splits a quarter into."""
+    paths = [paths] if isinstance(paths, (str, Path)) else list(paths)
+    df = pd.concat([_read_ptp_part(p) for p in paths], ignore_index=True)
     df = df.dropna(subset=["col1", "col2"])
     df["col1"] = df.col1.str.strip().str.upper()
     df["col2"] = df.col2.str.strip().str.upper()
@@ -161,10 +176,8 @@ def read_cms_ptp(path, version: str, setting: str, vocab: CodeVocab) -> PTPTable
 
 
 def read_cms_mue(path, version: str, setting: str, vocab: CodeVocab) -> MUETable:
-    path = Path(path)
-    skip, sep = _first_data_line(path, _MUE_DATA)
-    df = pd.read_csv(path, sep=sep, skiprows=skip, header=None, dtype=str,
-                     encoding="latin-1", usecols=range(3))
+    block, sep = _data_block(Path(path), _MUE_DATA)
+    df = pd.read_csv(io.StringIO(block), sep=sep, header=None, dtype=str, usecols=range(3))
     df.columns = ["code", "value", "mai"]
     df = df.dropna(subset=["code", "value"])
     mai = pd.to_numeric(df.mai.fillna("1").str.strip().str[:1], errors="coerce").fillna(1)
@@ -203,17 +216,20 @@ FILE_NAMES = {
 
 
 def load_quarter_dir(qdir, vocab: CodeVocab) -> tuple[dict, dict]:
-    """Load data/tables/<2025Q1>/{ptp_practitioner.txt, ptp_outpatient.txt, mue_*.csv}."""
+    """Load data/tables/<2025Q1>/{ptp_practitioner*.txt, ptp_outpatient*.txt, mue_*.csv}.
+
+    A PTP table may be one file or CMS's part files (ptp_practitioner_f1.txt .. _f4.txt)."""
     qdir = Path(qdir)
     q = qdir.name.upper()
     ptp, mue = {}, {}
     for (kind, setting), stem in FILE_NAMES.items():
-        hits = sorted(qdir.glob(stem + ".*"))
+        hits = sorted(p for p in qdir.iterdir() if p.is_file() and p.name.lower().startswith(stem)
+                      and p.suffix.lower() in (".txt", ".csv"))
         if not hits:
             continue
         version = f"{kind}-{setting}-{q}"
         if kind == "PTP":
-            ptp[setting] = read_cms_ptp(hits[0], version, setting, vocab)
+            ptp[setting] = read_cms_ptp(hits, version, setting, vocab)
         else:
             mue[setting] = read_cms_mue(hits[0], version, setting, vocab)
     if not ptp and not mue:

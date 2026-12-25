@@ -9,19 +9,20 @@
   ],
   "ptp_rows_loaded": 5655424,
   "mue_rows_loaded": 33600,
-  "table_load_seconds": 19.55,
-  "csv_read_seconds": 1.06,
+  "table_load_seconds": 17.82,
+  "csv_read_seconds": 0.88,
   "engine_seconds_runs": [
-    1.55,
-    1.63
+    1.7,
+    1.76,
+    1.65
   ],
-  "engine_seconds_best": 1.55,
-  "end_to_end_seconds": 2.62,
-  "lines_per_second": 643157,
+  "engine_seconds_best": 1.65,
+  "end_to_end_seconds": 2.53,
+  "lines_per_second": 605466,
   "pairs_checked": 2757450,
-  "edits": 147466,
+  "edits": 147476,
   "edits_by_type": {
-    "PTP": 80725,
+    "PTP": 80735,
     "MUE": 66741
   },
   "target": "1,000,000 lines < 60 s",

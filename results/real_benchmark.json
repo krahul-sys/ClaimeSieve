@@ -1,0 +1,29 @@
+{
+  "claim_lines": 1000000,
+  "claims": 528109,
+  "quarters_loaded": [
+    "2026Q4",
+    "2027Q1"
+  ],
+  "ptp_rows_loaded": 5279501,
+  "mue_rows_loaded": 30487,
+  "table_load_seconds": 17.86,
+  "csv_read_seconds": 0.93,
+  "engine_seconds_runs": [
+    1.65,
+    1.52,
+    1.47
+  ],
+  "engine_seconds_best": 1.47,
+  "end_to_end_seconds": 2.41,
+  "lines_per_second": 678669,
+  "pairs_checked": 1693606,
+  "edits": 224707,
+  "edits_by_type": {
+    "MUE": 156233,
+    "PTP": 68474
+  },
+  "target": "1,000,000 lines < 60 s",
+  "passed": true,
+  "machine": "2 vCPU, python 3.13.18"
+}
