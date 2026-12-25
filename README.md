@@ -11,6 +11,19 @@ tables to a stream of claim lines, picks the right quarterly table version for e
 edit it fires. A rule editor lets analysts write custom rules in plain English, version them,
 detect conflicts and simulate their impact before go-live.
 
+### For reviewers: check it in a few minutes
+
+```bash
+pip install -r requirements.txt
+python -m pytest -q tests                 # 30 tests in ~5 s (the real-data test skips without the CMS files)
+python -m claimsieve evaluate --tables "" # hand-built answer key: precision / recall -> results/evaluation.json
+python -m claimsieve gen-data             # synthetic NCCI-format tables + 1M claim lines (~1-2 min)
+python -m claimsieve bench                # 1M-line benchmark -> results/benchmark.json
+```
+
+Real-data results are already in `results/real_*.json`. "Running on the real CMS files"
+below shows how to reproduce them.
+
 ## Results on real CMS data (see `results/real_*.json`)
 
 Real Medicare NCCI practitioner tables for **2026 Q4 (v323r0) and 2027 Q1 (v330r0)**,
@@ -50,7 +63,7 @@ Running on real files found two bugs that synthetic data in our own format could
 | Edit accuracy (hand-built golden set, 35 cases) | **precision 1.00, recall 1.00** (19/19 expected edits) |
 | Cross-check vs. independent slow implementation (30k lines) | **4,407 / 4,407 edits identical** |
 | Hot reload under load | 0 dropped lines, identical to a one-shot run, 0 wrong-quarter edits |
-| Tests | 30 automated tests (`pytest`; the real-data test runs when the CMS files are present) |
+| Tests | 30 automated tests (`pytest`; the real-data test runs when the CMS files are present); **95% line coverage on the core modules** (engine 97%, loaders 97%, rule editor 91%), 63% overall including the CLI wrapper and the answer-key builder |
 
 ## Quick start
 
